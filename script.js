@@ -5,7 +5,6 @@ let kivalasztott_mezo = null;
 function tabla_init() {
     tabla = [];
     
-    // 8x8 tabla letrehozasa
     for (let i = 0; i < 8; i++) {
         tabla[i] = [];
         for (let j = 0; j < 8; j++) {
@@ -54,44 +53,42 @@ function figura_szoveg(figura) {
 }
 
 function tabla_rajzol() {
-    let html = "<div style='display: inline-block; border: 5px solid black;'>";
+    let html = "";
     
     for (let sor = 0; sor < 8; sor++) {
         for (let oszlop = 0; oszlop < 8; oszlop++) {
-            let szin = (sor + oszlop) % 2 === 0 ? "#f0d9b5" : "#b58863";
             let figura = tabla[sor][oszlop];
-            let figura_szin = figura ? (figura[0] === "W" ? "black" : "white") : "black";
-            
+            let classes = "square " + ((sor + oszlop) % 2 === 0 ? "white-square" : "black-square");
             if (kivalasztott_mezo && kivalasztott_mezo.sor === sor && kivalasztott_mezo.oszlop === oszlop) {
-                szin = "#d4af37";
+                classes += " selected";
             }
-            
-            let mezo_html = `<div style='
-                width: 50px; 
-                height: 50px; 
-                background: ${szin};
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 30px;
-                cursor: pointer;
-                color: ${figura_szin};
-                border: 1px solid #666;
-            ' onclick="mezo_kattintas(${sor}, ${oszlop})">${figura ? figura_szoveg(figura) : ""}</div>`;
-            
+            if (kivalasztott_mezo && erveny_lepes(kivalasztott_mezo.sor, kivalasztott_mezo.oszlop, sor, oszlop)) {
+                classes += " possible-move";
+            }
+            if (figura && figura[0] === "B") {
+                classes += " black-piece";
+            }
+
+            let mezo_html = `<div class="${classes}" onclick="mezo_kattintas(${sor}, ${oszlop})">${figura ? figura_szoveg(figura) : ""}</div>`;
+
             html += mezo_html;
         }
-        html += "<br>";
     }
     
-    html += "</div>";
-    document.getElementById("tabla").innerHTML = html;
+    document.getElementById("chessboard").innerHTML = html;
 }
 
 function mezo_kattintas(sor, oszlop) {
     let figura = tabla[sor][oszlop];
-    
-    if (!figura && kivalasztott_mezo) {
+
+    if (kivalasztott_mezo) {
+        if (kivalasztott_mezo.sor === sor && kivalasztott_mezo.oszlop === oszlop) {
+            kivalasztott_mezo = null;
+            tabla_rajzol();
+            kor_kijelzes();
+            return;
+        }
+
         if (erveny_lepes(kivalasztott_mezo.sor, kivalasztott_mezo.oszlop, sor, oszlop)) {
             tabla[sor][oszlop] = tabla[kivalasztott_mezo.sor][kivalasztott_mezo.oszlop];
             tabla[kivalasztott_mezo.sor][kivalasztott_mezo.oszlop] = null;
@@ -99,11 +96,10 @@ function mezo_kattintas(sor, oszlop) {
             feher_koze = !feher_koze;
             tabla_rajzol();
             kor_kijelzes();
+            return;
         }
-        return;
     }
-    
-    // Ha figurara kattintunk
+
     if (figura) {
         let feher_figura = figura[0] === "W";
         if (feher_figura === feher_koze) {
@@ -111,6 +107,8 @@ function mezo_kattintas(sor, oszlop) {
             tabla_rajzol();
         }
     }
+
+    kor_kijelzes();
 }
 
 function erveny_lepes(sor1, oszlop1, sor2, oszlop2) {
@@ -119,17 +117,15 @@ function erveny_lepes(sor1, oszlop1, sor2, oszlop2) {
     let figura = tabla[sor1][oszlop1];
     let celfigura = tabla[sor2][oszlop2];
     
-    // Saját figurára nem léphetsz
     if (celfigura && celfigura[0] === figura[0]) return false;
     
     let figuratype = figura[1];
-    
-    // Gyalog
+
     if (figuratype === "P") {
         let irany = figura[0] === "W" ? -1 : 1;
         let startsora = figura[0] === "W" ? 6 : 1;
         
-        // Elore lepes
+
         if (oszlop1 === oszlop2 && !celfigura) {
             if (sor2 === sor1 + irany) return true;
             if (sor1 === startsora && sor2 === sor1 + 2 * irany && !tabla[sor1 + irany][oszlop2]) return true;
@@ -194,7 +190,7 @@ function utvonal_szabad(sor1, oszlop1, sor2, oszlop2) {
 
 function kor_kijelzes() {
     let szoveg = feher_koze ? "Fehér játékos köre" : "Fekete játékos köre";
-    document.getElementById("kor").innerHTML = szoveg;
+    document.getElementById("lepesmutato").innerHTML = szoveg;
 }
 
 
@@ -208,21 +204,17 @@ function tabla_ujra() {
 
 
 function page_init() {
-    
-    let html = `
-        <div style='text-align: center; font-family: Arial; background: #333; color: white; padding: 20px; margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;'>
-            <h1 style='margin-bottom: 20px;'>Sakk Játék</h1>
-            <p id='kor' style='font-size: 18px; margin-bottom: 20px;'>Fehér játékos köre</p>
-            <div id='tabla' style='margin-bottom: 20px;'></div>
-            <button onclick='tabla_ujra()' style='padding: 10px 20px; font-size: 16px; background: #ff6b6b; color: white; border: none; cursor: pointer; border-radius: 5px;'>Újraindítás</button>
-        </div>
-    `;
-    
-    document.body.innerHTML = html;
-    
+    feher_koze = true;
+    kivalasztott_mezo = null;
+
     tabla_init();
     tabla_rajzol();
     kor_kijelzes();
+
+    let restartButton = document.getElementById("restart-button");
+    if (restartButton) {
+        restartButton.addEventListener("click", tabla_ujra);
+    }
 }
 
 
